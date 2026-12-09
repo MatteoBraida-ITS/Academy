@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, TriangleAlert } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Intestazione,
+  ListaDaSeguire,
+  Riquadro,
+} from "@/components/Cruscotto";
 import { chiamaApi } from "@/lib/api";
 import { vociPerRuolo } from "@/lib/config";
-import {
-  dataIt,
-  giorni,
-  giorniTra,
-  oggi,
-  percentuale,
-} from "@/lib/formato";
+import { giorni, giorniTra, oggi, percentuale } from "@/lib/formato";
 
 const GIORNI_IN_SCADENZA = 14;
 
@@ -23,77 +21,6 @@ const DESCRIZIONI = {
     "Corsi assegnati e completati per mese e categoria, con percentuale.",
   "/categorie": "Categorie usate per organizzare i corsi.",
 };
-
-function Riquadro({ etichetta, valore, dettaglio, a, avviso = false, children }) {
-  return (
-    <Link to={a} className="group">
-      <Card
-        className={`h-full transition-colors group-hover:bg-muted/50 ${
-          avviso ? "ring-amber-400 dark:ring-amber-700" : ""
-        }`}
-      >
-        <CardContent className="flex flex-col gap-1">
-          <span className="text-sm text-muted-foreground">{etichetta}</span>
-          <span className="text-3xl font-semibold">{valore}</span>
-          {avviso ? (
-            <span className="flex items-center gap-1.5 text-sm font-medium text-amber-700 dark:text-amber-400">
-              <TriangleAlert className="size-4" aria-hidden="true" />
-              {dettaglio}
-            </span>
-          ) : (
-            <span className="text-sm text-muted-foreground">{dettaglio}</span>
-          )}
-          {children}
-        </CardContent>
-      </Card>
-    </Link>
-  );
-}
-
-function ListaDaSeguire({ titolo, righe, vuota, a, testoGiorni }) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>{titolo}</CardTitle>
-        <Link
-          to={a}
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          Vedi tutte <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
-      </CardHeader>
-      <CardContent>
-        {righe.length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">
-            {vuota}
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {righe.map((r) => (
-              <li
-                key={r.assegnazione_id}
-                className="flex items-start justify-between gap-4 py-2"
-              >
-                <div className="min-w-0">
-                  <div className="font-medium">{r.dipendente}</div>
-                  <div className="truncate text-sm text-muted-foreground">
-                    {r.corso}
-                  </div>
-                </div>
-                <div className="shrink-0 text-right text-sm">
-                  <div>{testoGiorni(r)}</div>
-                  <div className="text-muted-foreground">
-                    {dataIt(r.data_scadenza)}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
 
 function HomeReferente({ utente }) {
   const [assegnazioni, setAssegnazioni] = useState(null);
@@ -108,13 +35,6 @@ function HomeReferente({ utente }) {
   const sezioni = vociPerRuolo(utente.ruolo).filter(
     (v) => v.percorso !== "/home",
   );
-  const dataOggi = new Date().toLocaleDateString("it-IT", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
   const lista = assegnazioni ?? [];
   const giorno = oggi();
   const inCorso = lista.filter((a) => a.stato === "Assegnato");
@@ -133,25 +53,17 @@ function HomeReferente({ utente }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold">Ciao {utente.nome}</h2>
-          <p className="text-sm text-muted-foreground first-letter:uppercase">
-            {dataOggi}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/assegnazioni?nuova=1" className={buttonVariants()}>
-            Assegna un corso
-          </Link>
-          <Link
-            to="/corsi?nuovo=1"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Nuovo corso
-          </Link>
-        </div>
-      </div>
+      <Intestazione nome={utente.nome}>
+        <Link to="/assegnazioni?nuova=1" className={buttonVariants()}>
+          Assegna un corso
+        </Link>
+        <Link
+          to="/corsi?nuovo=1"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Nuovo corso
+        </Link>
+      </Intestazione>
 
       {errore && <p className="text-sm text-destructive">{errore}</p>}
 
@@ -212,6 +124,8 @@ function HomeReferente({ utente }) {
                 righe={scadute.slice(0, 5)}
                 vuota="Nessuna assegnazione scaduta"
                 a="/assegnazioni?stato=Scaduto"
+                principale={(r) => r.dipendente}
+                secondario={(r) => r.corso}
                 testoGiorni={(r) =>
                   `scaduta da ${giorni(giorniTra(r.data_scadenza, giorno))}`
                 }
@@ -221,6 +135,8 @@ function HomeReferente({ utente }) {
                 righe={inScadenza.slice(0, 5)}
                 vuota="Nessuna scadenza imminente"
                 a="/assegnazioni?stato=Assegnato"
+                principale={(r) => r.dipendente}
+                secondario={(r) => r.corso}
                 testoGiorni={(r) => {
                   const n = giorniTra(giorno, r.data_scadenza);
                   return n === 0 ? "scade oggi" : `scade tra ${giorni(n)}`;
