@@ -42,7 +42,7 @@ function SelectSemplice({
       <SelectTrigger id={id} className={className}>
         <SelectValue placeholder={voceVuota ?? placeholder} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="p-1">
         {voci.map((o) => (
           <SelectItem key={o.value ?? "vuota"} value={o.value}>
             {o.label}
