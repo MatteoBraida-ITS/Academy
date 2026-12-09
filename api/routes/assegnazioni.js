@@ -26,7 +26,6 @@ const SELECT_ASSEGNAZIONE = `
   JOIN categorie cat ON cat.categoria_id = c.categoria_id
   JOIN utenti u ON u.utente_id = a.utente_id`;
 
-// Il dipendente legge solo le proprie: per le altre riceve 404, non 403
 async function leggiAssegnazione(req, id) {
   const params = [id];
   let condizione = "a.assegnazione_id = $1";
@@ -118,7 +117,6 @@ function erroreSalvataggio(err) {
   return err;
 }
 
-// Completate e annullate fanno parte dello storico: non si toccano più
 function richiediAperta(assegnazione, messaggio) {
   if (!["Assegnato", "Scaduto"].includes(assegnazione.stato)) {
     throw new ErroreHttp(409, `${messaggio} (stato: ${assegnazione.stato})`);
@@ -239,7 +237,6 @@ router.put("/:id", soloAdmin, async (req, res) => {
   res.json(await leggiAssegnazione(req, id));
 });
 
-// Solo il dipendente assegnatario; si può completare anche in ritardo
 router.put("/:id/completa", async (req, res) => {
   const id = idDaUrl(req);
 
@@ -282,7 +279,6 @@ router.put("/:id/annulla", soloAdmin, async (req, res) => {
   res.json(await leggiAssegnazione(req, id));
 });
 
-// Si eliminano solo le annullate: completamenti e scadenze restano nello storico
 router.delete("/:id", soloAdmin, async (req, res) => {
   const id = idDaUrl(req);
 
@@ -294,9 +290,10 @@ router.delete("/:id", soloAdmin, async (req, res) => {
     );
   }
 
-  await pool.query("DELETE FROM assegnazioni_corsi WHERE assegnazione_id = $1", [
-    id,
-  ]);
+  await pool.query(
+    "DELETE FROM assegnazioni_corsi WHERE assegnazione_id = $1",
+    [id],
+  );
 
   res.json({ messaggio: "Assegnazione eliminata" });
 });

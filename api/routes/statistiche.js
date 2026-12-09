@@ -7,7 +7,6 @@ const router = Router();
 
 router.use(autentica, soloAdmin);
 
-// Mese = mese di assegnazione; le annullate non contano
 router.get("/academy", async (req, res) => {
   const meseSingolo = mese(req.query.mese, "Il filtro mese", {
     obbligatorio: false,
