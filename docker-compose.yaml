@@ -2,10 +2,12 @@ services:
   postgres:
     image: postgres:17
     restart: unless-stopped
+    command: ["postgres", "-c", "timezone=Europe/Rome"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-utente_app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin}
       POSTGRES_DB: ${POSTGRES_DB:-app}
+      TZ: Europe/Rome
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
