@@ -7,6 +7,7 @@ import { gestoreErrori } from "./lib/errori.js";
 import rotteUtenti from "./routes/utenti.js";
 import rotteCategorie from "./routes/categorie.js";
 import rotteCorsi from "./routes/corsi.js";
+import rotteAssegnazioni from "./routes/assegnazioni.js";
 
 const PORT = process.env.PORT ?? 3000;
 
@@ -39,6 +40,7 @@ app.get("/api/salute", async (req, res) => {
 app.use("/api/utenti", rotteUtenti);
 app.use("/api/categorie", rotteCategorie);
 app.use("/api/corsi", rotteCorsi);
+app.use("/api/assegnazioni-corsi", rotteAssegnazioni);
 
 app.use((req, res) => {
   res.status(404).json({ errore: "Rotta non trovata" });

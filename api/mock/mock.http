@@ -340,3 +340,387 @@ Authorization: Bearer {{tokenUtente}}
 # Per eliminare "Introduzione a SQL" (id 6) poi serve ricreare il database.
 DELETE {{baseUrl}}/corsi/{{creaCorso.response.body.corso_id}}
 Authorization: Bearer {{tokenAdmin}}
+
+
+# ---------------------------------------------------------------
+# Assegnazioni corsi
+# Dipendente di prova: Mario Rossi (tokenUtente). Giulia Verdi ha utente_id 4.
+# ---------------------------------------------------------------
+
+### Elenco assegnazioni (admin) → tutte
+GET {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+
+### Assegnazioni scadute (admin) → 4 righe, stato calcolato
+GET {{baseUrl}}/assegnazioni-corsi?stato=Scaduto
+Authorization: Bearer {{tokenAdmin}}
+
+### Assegnazioni di Giulia (admin)
+# @name assegnazioniGiulia
+GET {{baseUrl}}/assegnazioni-corsi?dipendente=4
+Authorization: Bearer {{tokenAdmin}}
+
+### Filtri combinati (admin): categoria Sicurezza, completate
+GET {{baseUrl}}/assegnazioni-corsi?categoria=1&stato=Completato
+Authorization: Bearer {{tokenAdmin}}
+
+### Assegnazioni di un corso (admin): 3 = Sicurezza generale
+GET {{baseUrl}}/assegnazioni-corsi?corso=3
+Authorization: Bearer {{tokenAdmin}}
+
+### Elenco del dipendente → solo le sue
+# @name assegnazioniMario
+GET {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenUtente}}
+
+### Dipendente che filtra per un collega → il filtro è ignorato, solo le sue
+GET {{baseUrl}}/assegnazioni-corsi?dipendente=4
+Authorization: Bearer {{tokenUtente}}
+
+### Scadenze del dipendente entro una data
+GET {{baseUrl}}/assegnazioni-corsi?scadenza_entro=2027-01-31
+Authorization: Bearer {{tokenUtente}}
+
+### Filtro stato non valido → 400
+GET {{baseUrl}}/assegnazioni-corsi?stato=Boh
+Authorization: Bearer {{tokenAdmin}}
+
+### Filtro scadenza non valido → 400
+GET {{baseUrl}}/assegnazioni-corsi?scadenza_entro=2026-02-30
+Authorization: Bearer {{tokenAdmin}}
+
+### Elenco senza token → 401
+GET {{baseUrl}}/assegnazioni-corsi
+
+### Dettaglio: il dipendente legge una sua assegnazione → 200
+# Esegui prima "Elenco del dipendente"
+GET {{baseUrl}}/assegnazioni-corsi/{{assegnazioniMario.response.body.$[0].assegnazione_id}}
+Authorization: Bearer {{tokenUtente}}
+
+### Dettaglio: il dipendente legge un'assegnazione di Giulia → 404
+# Esegui prima "Assegnazioni di Giulia (admin)"
+GET {{baseUrl}}/assegnazioni-corsi/{{assegnazioniGiulia.response.body.$[0].assegnazione_id}}
+Authorization: Bearer {{tokenUtente}}
+
+### Dettaglio: l'admin legge un'assegnazione di Giulia → 200
+GET {{baseUrl}}/assegnazioni-corsi/{{assegnazioniGiulia.response.body.$[0].assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+
+### Dettaglio inesistente → 404
+GET {{baseUrl}}/assegnazioni-corsi/999
+Authorization: Bearer {{tokenAdmin}}
+
+### Dettaglio con id non valido → 400
+GET {{baseUrl}}/assegnazioni-corsi/abc
+Authorization: Bearer {{tokenAdmin}}
+
+### Crea assegnazione (admin) → 201
+# Mario (utente 3) + "Introduzione a SQL" (corso 6). Senza data_assegnazione vale oggi.
+# Rieseguendola dà 409: c'è già un'assegnazione aperta (annullala o eliminala per ripetere)
+# @name creaAssegnazione
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 3,
+  "data_scadenza": "2027-03-31"
+}
+
+### Crea assegnazione con data di assegnazione esplicita → 201
+# Giulia (utente 4) + "Excel avanzato" (corso 8)
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 8,
+  "utente_id": 4,
+  "data_assegnazione": "2026-12-15",
+  "data_scadenza": "2027-02-28"
+}
+
+### Corso già assegnato e aperto → 409
+# Mario ha già "Sicurezza informatica e phishing" (corso 7) in stato Assegnato
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 7,
+  "utente_id": 3,
+  "data_scadenza": "2027-03-31"
+}
+
+### Corso non attivo → 400
+# "Gestione del tempo" (corso 9) è disattivato
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 9,
+  "utente_id": 3,
+  "data_scadenza": "2027-03-31"
+}
+
+### Assegnazione a un referente → 400
+# Laura Bianchi (utente 1) è Referente Academy
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 1,
+  "data_scadenza": "2027-03-31"
+}
+
+### Scadenza prima dell'assegnazione → 400
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 5,
+  "data_assegnazione": "2027-01-10",
+  "data_scadenza": "2027-01-01"
+}
+
+### Scadenza già passata senza data di assegnazione → 400
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 5,
+  "data_scadenza": "2020-01-01"
+}
+
+### Senza scadenza → 400
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 5
+}
+
+### Corso inesistente → 400
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 999,
+  "utente_id": 5,
+  "data_scadenza": "2027-03-31"
+}
+
+### Dipendente inesistente → 400
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 999,
+  "data_scadenza": "2027-03-31"
+}
+
+### Crea assegnazione con token utente → 403
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenUtente}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 3,
+  "data_scadenza": "2027-03-31"
+}
+
+### Modifica assegnazione (admin) → 200
+# Esegui prima "Crea assegnazione (admin)": modifica quella appena creata
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 3,
+  "data_assegnazione": "2026-12-01",
+  "data_scadenza": "2027-04-30"
+}
+
+### Modifica senza data di assegnazione → resta quella attuale
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 3,
+  "data_scadenza": "2027-05-31"
+}
+
+### Modifica verso un corso non attivo → 400
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 9,
+  "utente_id": 3,
+  "data_scadenza": "2027-05-31"
+}
+
+### Modifica verso un corso già aperto per lo stesso dipendente → 409
+# Mario ha già "Sicurezza informatica e phishing" (corso 7) aperto
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 7,
+  "utente_id": 3,
+  "data_scadenza": "2027-05-31"
+}
+
+### Modifica con scadenza prima dell'assegnazione → 400
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 3,
+  "data_assegnazione": "2027-01-10",
+  "data_scadenza": "2027-01-01"
+}
+
+### Assegnazioni completate (admin): serve per il test seguente
+# @name assegnazioniCompletate
+GET {{baseUrl}}/assegnazioni-corsi?stato=Completato
+Authorization: Bearer {{tokenAdmin}}
+
+### Modifica di un'assegnazione completata → 409
+PUT {{baseUrl}}/assegnazioni-corsi/{{assegnazioniCompletate.response.body.$[0].assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 3,
+  "data_scadenza": "2027-05-31"
+}
+
+### Modifica di un'assegnazione inesistente → 404
+PUT {{baseUrl}}/assegnazioni-corsi/999
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 3,
+  "data_scadenza": "2027-05-31"
+}
+
+### Modifica con token utente → 403
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenUtente}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 3,
+  "data_scadenza": "2027-05-31"
+}
+
+# --- Completamento (dipendente) ---------------------------------
+# Usa l'assegnazione di "Crea assegnazione (admin)": Mario + Introduzione a SQL
+
+### Il dipendente completa una sua assegnazione → 200, data di completamento = oggi
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}/completa
+Authorization: Bearer {{tokenUtente}}
+
+### La completa di nuovo → 409
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}/completa
+Authorization: Bearer {{tokenUtente}}
+
+### Il dipendente completa un'assegnazione di Giulia → 404
+# Esegui prima "Assegnazioni di Giulia (admin)"
+PUT {{baseUrl}}/assegnazioni-corsi/{{assegnazioniGiulia.response.body.$[0].assegnazione_id}}/completa
+Authorization: Bearer {{tokenUtente}}
+
+### Il referente prova a completare → 403
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}/completa
+Authorization: Bearer {{tokenAdmin}}
+
+### Completa inesistente → 404
+PUT {{baseUrl}}/assegnazioni-corsi/999/completa
+Authorization: Bearer {{tokenUtente}}
+
+### Scadute del dipendente: serve per il test seguente
+# @name scaduteMario
+GET {{baseUrl}}/assegnazioni-corsi?stato=Scaduto
+Authorization: Bearer {{tokenUtente}}
+
+### Il dipendente completa in ritardo un corso scaduto → 200
+# Attenzione: cambia i dati del seed (per ripristinarli ricrea il database)
+PUT {{baseUrl}}/assegnazioni-corsi/{{scaduteMario.response.body.$[0].assegnazione_id}}/completa
+Authorization: Bearer {{tokenUtente}}
+
+### Annullare un'assegnazione completata → 409
+PUT {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}/annulla
+Authorization: Bearer {{tokenAdmin}}
+
+### Eliminare un'assegnazione completata → 409
+DELETE {{baseUrl}}/assegnazioni-corsi/{{creaAssegnazione.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+
+# --- Annullamento ed eliminazione (referente) -------------------
+
+### Crea un'assegnazione da annullare → 201
+# Luca Esposito (utente 5) + Introduzione a SQL (corso 6)
+# @name daAnnullare
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "corso_id": 6,
+  "utente_id": 5,
+  "data_scadenza": "2027-03-31"
+}
+
+### Eliminare un'assegnazione ancora aperta → 409
+DELETE {{baseUrl}}/assegnazioni-corsi/{{daAnnullare.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+
+### Il dipendente prova ad annullare → 403
+PUT {{baseUrl}}/assegnazioni-corsi/{{daAnnullare.response.body.assegnazione_id}}/annulla
+Authorization: Bearer {{tokenUtente}}
+
+### Annulla assegnazione (admin) → 200, stato Annullato
+PUT {{baseUrl}}/assegnazioni-corsi/{{daAnnullare.response.body.assegnazione_id}}/annulla
+Authorization: Bearer {{tokenAdmin}}
+
+### Annulla di nuovo → 409
+PUT {{baseUrl}}/assegnazioni-corsi/{{daAnnullare.response.body.assegnazione_id}}/annulla
+Authorization: Bearer {{tokenAdmin}}
+
+### Il dipendente prova a eliminare → 403
+DELETE {{baseUrl}}/assegnazioni-corsi/{{daAnnullare.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenUtente}}
+
+### Elimina assegnazione annullata (admin) → 200
+DELETE {{baseUrl}}/assegnazioni-corsi/{{daAnnullare.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
+
+### Elimina di nuovo → 404
+DELETE {{baseUrl}}/assegnazioni-corsi/{{daAnnullare.response.body.assegnazione_id}}
+Authorization: Bearer {{tokenAdmin}}
