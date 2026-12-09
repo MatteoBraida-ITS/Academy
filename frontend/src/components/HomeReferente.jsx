@@ -5,7 +5,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { chiamaApi } from "@/lib/api";
 import { vociPerRuolo } from "@/lib/config";
-import { dataIt, oggi, percentuale } from "@/lib/formato";
+import {
+  dataIt,
+  giorni,
+  giorniTra,
+  oggi,
+  percentuale,
+} from "@/lib/formato";
 
 const GIORNI_IN_SCADENZA = 14;
 
@@ -17,14 +23,6 @@ const DESCRIZIONI = {
     "Corsi assegnati e completati per mese e categoria, con percentuale.",
   "/categorie": "Categorie usate per organizzare i corsi.",
 };
-
-function giorniTra(da, a) {
-  return Math.round((Date.parse(a) - Date.parse(da)) / 86400000);
-}
-
-function giorni(n) {
-  return n === 1 ? "1 giorno" : `${n} giorni`;
-}
 
 function Riquadro({ etichetta, valore, dettaglio, a, avviso = false, children }) {
   return (

@@ -36,3 +36,18 @@ export function oggi() {
   const gg = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${mm}-${gg}`;
 }
+
+export function giorniTra(da, a) {
+  return Math.round((Date.parse(a) - Date.parse(da)) / 86400000);
+}
+
+export function giorni(n) {
+  return n === 1 ? "1 giorno" : `${n} giorni`;
+}
+
+export function scadenzaRelativa(dataScadenza) {
+  const n = giorniTra(oggi(), dataScadenza);
+  if (n < 0) return `scaduto da ${giorni(-n)}`;
+  if (n === 0) return "scade oggi";
+  return `scade tra ${giorni(n)}`;
+}
