@@ -10,6 +10,7 @@ export const NOME_APP = "Academy aziendale";
 export const VOCI_MENU = [
   { percorso: "/home", etichetta: "Home" },
   { percorso: "/corsi", etichetta: "Corsi", ruoli: [RUOLI.ADMIN] },
+  { percorso: "/assegnazioni", etichetta: "Assegnazioni", ruoli: [RUOLI.ADMIN] },
   { percorso: "/categorie", etichetta: "Categorie", ruoli: [RUOLI.ADMIN] },
 ];
 
