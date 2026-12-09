@@ -62,7 +62,8 @@ router.post("/login", limiteLogin, async (req, res) => {
 
   const { rows } = await pool.query(
     `SELECT utente_id, nome, cognome, email, ruolo, password_hash
-     FROM utenti WHERE lower(email) = lower($1)`[mail.trim()],
+     FROM utenti WHERE lower(email) = lower($1)`,
+    [mail.trim()],
   );
 
   const utente = rows[0];

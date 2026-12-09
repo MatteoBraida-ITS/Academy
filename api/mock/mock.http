@@ -1,0 +1,342 @@
+# Richieste di prova per l'estensione REST Client di VS Code.
+# In alternativa: Swagger su http://localhost:3000/api/docs
+
+@baseUrl = http://localhost:3000/api
+
+# Token dell'ultimo login admin / utente: esegui prima le due richieste di login.
+# Le variabili vanno qui in testa: REST Client considera corpo tutto ciò che
+# sta prima del "###" successivo.
+@tokenAdmin = {{loginAdmin.response.body.token}}
+@tokenUtente = {{loginUtente.response.body.token}}
+
+### Health check
+GET {{baseUrl}}/salute
+
+### Login admin
+# @name loginAdmin
+POST {{baseUrl}}/utenti/login
+Content-Type: application/json
+
+{
+  "email": "laura.bianchi@azienda.example",
+  "password": "Password123!"
+}
+
+### Login utente
+# @name loginUtente
+POST {{baseUrl}}/utenti/login
+Content-Type: application/json
+
+{
+  "email": "mario.rossi@azienda.example",
+  "password": "Password123!"
+}
+
+### Login con password sbagliata → 401
+POST {{baseUrl}}/utenti/login
+Content-Type: application/json
+
+{
+  "email": "mario.rossi@azienda.example",
+  "password": "sbagliata"
+}
+
+### Registrazione → 201
+POST {{baseUrl}}/utenti/register
+Content-Type: application/json
+
+{
+  "nome": "Anna",
+  "cognome": "Gallo",
+  "email": "anna.gallo.{{$timestamp}}@azienda.example",
+  "password": "Password123!"
+}
+
+### Utente collegato
+GET {{baseUrl}}/utenti/me
+Authorization: Bearer {{tokenUtente}}
+
+### Elenco dipendenti (admin)
+GET {{baseUrl}}/utenti?ruolo=Dipendente
+Authorization: Bearer {{tokenAdmin}}
+
+### Elenco utenti con token utente → 403
+GET {{baseUrl}}/utenti
+Authorization: Bearer {{tokenUtente}}
+
+### Categorie con filtri
+GET {{baseUrl}}/categorie?q=in&attiva=true
+Authorization: Bearer {{tokenUtente}}
+
+### Dettaglio categoria
+GET {{baseUrl}}/categorie/1
+Authorization: Bearer {{tokenUtente}}
+
+### Crea categoria (admin) → 201
+POST {{baseUrl}}/categorie
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nome": "Prova {{$timestamp}}",
+  "descrizione": "Categoria di prova"
+}
+
+### Crea categoria con nome vuoto → 400
+POST {{baseUrl}}/categorie
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nome": "   "
+}
+
+### Crea categoria con token utente → 403
+POST {{baseUrl}}/categorie
+Authorization: Bearer {{tokenUtente}}
+Content-Type: application/json
+
+{
+  "nome": "Non consentita"
+}
+
+### Modifica categoria (admin)
+PUT {{baseUrl}}/categorie/5
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nome": "Lingue",
+  "descrizione": "Corsi di lingua straniera",
+  "attiva": true
+}
+
+### Elimina categoria (admin): 404 se non esiste, 409 se è usata
+DELETE {{baseUrl}}/categorie/999
+Authorization: Bearer {{tokenAdmin}}
+
+
+# ---------------------------------------------------------------
+# Corsi (solo referente Academy)
+# ---------------------------------------------------------------
+
+### Elenco corsi (admin)
+GET {{baseUrl}}/corsi
+Authorization: Bearer {{tokenAdmin}}
+
+### Corsi non attivi → solo "Gestione del tempo"
+GET {{baseUrl}}/corsi?attivo=false
+Authorization: Bearer {{tokenAdmin}}
+
+### Corsi di una categoria (1 = Sicurezza)
+GET {{baseUrl}}/corsi?categoria=1
+Authorization: Bearer {{tokenAdmin}}
+
+### Ricerca nel titolo → 2 corsi
+GET {{baseUrl}}/corsi?q=sicurezza
+Authorization: Bearer {{tokenAdmin}}
+
+### Filtri combinati
+GET {{baseUrl}}/corsi?categoria=3&attivo=true&q=sql
+Authorization: Bearer {{tokenAdmin}}
+
+### Filtro non valido → 400
+GET {{baseUrl}}/corsi?attivo=forse
+Authorization: Bearer {{tokenAdmin}}
+
+### Elenco corsi con token utente → 403
+GET {{baseUrl}}/corsi
+Authorization: Bearer {{tokenUtente}}
+
+### Elenco corsi senza token → 401
+GET {{baseUrl}}/corsi
+
+### Dettaglio corso
+GET {{baseUrl}}/corsi/3
+Authorization: Bearer {{tokenAdmin}}
+
+### Dettaglio corso inesistente → 404
+GET {{baseUrl}}/corsi/999
+Authorization: Bearer {{tokenAdmin}}
+
+### Crea corso (admin) → 201
+# @name creaCorso
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Leadership per nuovi responsabili {{$timestamp}}",
+  "descrizione": "Guidare un team, delegare e dare feedback",
+  "categoria_id": 4,
+  "durata_ore": 8,
+  "obbligatorio": false
+}
+
+### Crea corso con i soli campi obbligatori → 201 (obbligatorio=false, attivo=true)
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Word di base {{$timestamp}}",
+  "categoria_id": 3,
+  "durata_ore": 2.5
+}
+
+### Crea corso senza titolo → 400
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "   ",
+  "categoria_id": 1,
+  "durata_ore": 4
+}
+
+### Crea corso senza categoria → 400
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Corso senza categoria",
+  "durata_ore": 4
+}
+
+### Crea corso con categoria inesistente → 400
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Corso con categoria inesistente",
+  "categoria_id": 999,
+  "durata_ore": 4
+}
+
+### Crea corso con durata zero → 400
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Corso di durata nulla",
+  "categoria_id": 1,
+  "durata_ore": 0
+}
+
+### Crea corso con token utente → 403
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{tokenUtente}}
+Content-Type: application/json
+
+{
+  "titolo": "Non consentito",
+  "categoria_id": 1,
+  "durata_ore": 4
+}
+
+### Modifica corso (admin) → 200
+# Corso 6 = "Introduzione a SQL": senza assegnazioni, si può modificare liberamente
+PUT {{baseUrl}}/corsi/6
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Introduzione a SQL",
+  "descrizione": "Interrogare un database relazionale con SELECT, JOIN e GROUP BY",
+  "categoria_id": 3,
+  "durata_ore": 20,
+  "obbligatorio": false,
+  "attivo": true
+}
+
+### Modifica corso senza obbligatorio/attivo → restano i valori attuali
+PUT {{baseUrl}}/corsi/6
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Introduzione a SQL",
+  "descrizione": "Interrogare un database relazionale con SELECT e JOIN",
+  "categoria_id": 3,
+  "durata_ore": 16
+}
+
+### Modifica corso inesistente → 404
+PUT {{baseUrl}}/corsi/999
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Non esiste",
+  "categoria_id": 1,
+  "durata_ore": 4
+}
+
+### Modifica corso con categoria inesistente → 400
+PUT {{baseUrl}}/corsi/6
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Introduzione a SQL",
+  "categoria_id": 999,
+  "durata_ore": 16
+}
+
+### Modifica corso con durata negativa → 400
+PUT {{baseUrl}}/corsi/6
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "titolo": "Introduzione a SQL",
+  "categoria_id": 3,
+  "durata_ore": -2
+}
+
+### Modifica corso con token utente → 403
+PUT {{baseUrl}}/corsi/6
+Authorization: Bearer {{tokenUtente}}
+Content-Type: application/json
+
+{
+  "titolo": "Non consentito",
+  "categoria_id": 3,
+  "durata_ore": 16
+}
+
+### Disattiva corso (admin) → 200, attivo=false
+# Corso 6 = "Introduzione a SQL"; per riattivarlo usa la PUT con "attivo": true
+PUT {{baseUrl}}/corsi/6/disattiva
+Authorization: Bearer {{tokenAdmin}}
+
+### Disattiva corso inesistente → 404
+PUT {{baseUrl}}/corsi/999/disattiva
+Authorization: Bearer {{tokenAdmin}}
+
+### Disattiva corso con token utente → 403
+PUT {{baseUrl}}/corsi/6/disattiva
+Authorization: Bearer {{tokenUtente}}
+
+### Elimina corso con assegnazioni → 409
+# Corso 3 = "Sicurezza generale dei lavoratori"
+DELETE {{baseUrl}}/corsi/3
+Authorization: Bearer {{tokenAdmin}}
+
+### Elimina corso inesistente → 404
+DELETE {{baseUrl}}/corsi/999
+Authorization: Bearer {{tokenAdmin}}
+
+### Elimina corso con token utente → 403
+DELETE {{baseUrl}}/corsi/6
+Authorization: Bearer {{tokenUtente}}
+
+### Elimina corso senza assegnazioni → 200
+# Usa l'id di un corso creato con "Crea corso (admin)": così il seed resta intatto.
+# Per eliminare "Introduzione a SQL" (id 6) poi serve ricreare il database.
+DELETE {{baseUrl}}/corsi/{{creaCorso.response.body.corso_id}}
+Authorization: Bearer {{tokenAdmin}}
