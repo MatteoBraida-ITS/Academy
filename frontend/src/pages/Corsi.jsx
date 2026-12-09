@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +38,9 @@ function ore(valore) {
 }
 
 function Corsi() {
+  const [parametri] = useSearchParams();
+  const nuovoIniziale = parametri.get("nuovo") === "1";
+
   const [corsi, setCorsi] = useState([]);
   const [categorie, setCategorie] = useState([]);
   const [caricamento, setCaricamento] = useState(true);
@@ -47,12 +51,12 @@ function Corsi() {
   const [filtroCategoria, setFiltroCategoria] = useState(null);
   const [filtroAttivo, setFiltroAttivo] = useState(null);
 
-  const [formAperto, setFormAperto] = useState(false);
+  const [formAperto, setFormAperto] = useState(nuovoIniziale);
   const [idInModifica, setIdInModifica] = useState(null);
   const [form, setForm] = useState(FORM_VUOTO);
   const [erroreForm, setErroreForm] = useState("");
   const [salvataggio, setSalvataggio] = useState(false);
-  const [aperturaForm, setAperturaForm] = useState(0);
+  const [aperturaForm, setAperturaForm] = useState(nuovoIniziale ? 1 : 0);
   const refForm = useRef(null);
   const refTitolo = useRef(null);
 

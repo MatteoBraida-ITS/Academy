@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,9 +20,9 @@ import { chiamaApi, queryString } from "@/lib/api";
 import { dataIt, oggi } from "@/lib/formato";
 import { RUOLI } from "@/lib/ruoli";
 
-const OPZIONI_STATO = ["Assegnato", "Completato", "Scaduto", "Annullato"].map(
-  (s) => ({ value: s, label: s }),
-);
+const STATI = ["Assegnato", "Completato", "Scaduto", "Annullato"];
+
+const OPZIONI_STATO = STATI.map((s) => ({ value: s, label: s }));
 
 const STATI_APERTI = ["Assegnato", "Scaduto"];
 
@@ -35,6 +36,12 @@ function formVuoto() {
 }
 
 function Assegnazioni() {
+  const [parametri] = useSearchParams();
+  const statoIniziale = STATI.includes(parametri.get("stato"))
+    ? parametri.get("stato")
+    : null;
+  const nuovaIniziale = parametri.get("nuova") === "1";
+
   const [assegnazioni, setAssegnazioni] = useState([]);
   const [dipendenti, setDipendenti] = useState([]);
   const [corsi, setCorsi] = useState([]);
@@ -46,14 +53,14 @@ function Assegnazioni() {
   const [filtroDipendente, setFiltroDipendente] = useState(null);
   const [filtroCorso, setFiltroCorso] = useState(null);
   const [filtroCategoria, setFiltroCategoria] = useState(null);
-  const [filtroStato, setFiltroStato] = useState(null);
+  const [filtroStato, setFiltroStato] = useState(statoIniziale);
 
-  const [formAperto, setFormAperto] = useState(false);
+  const [formAperto, setFormAperto] = useState(nuovaIniziale);
   const [inModifica, setInModifica] = useState(null);
   const [form, setForm] = useState(formVuoto);
   const [erroreForm, setErroreForm] = useState("");
   const [salvataggio, setSalvataggio] = useState(false);
-  const [aperturaForm, setAperturaForm] = useState(0);
+  const [aperturaForm, setAperturaForm] = useState(nuovaIniziale ? 1 : 0);
   const refForm = useRef(null);
   const [precedenti, setPrecedenti] = useState({ chiave: "", righe: [] });
 

@@ -2,12 +2,13 @@ import { Link, useOutletContext } from "react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { vociPerRuolo } from "@/lib/config";
 import { RUOLI } from "@/lib/ruoli";
+import HomeReferente from "@/components/HomeReferente";
 
-// Dashboard: saluto e scorciatoie alle sezioni disponibili per il ruolo.
-// Qui puoi aggiungere riepiloghi diversi per ruolo, ad esempio:
-//   {utente.ruolo === RUOLI.UTENTE && <RiepilogoMieiCorsi />}
 function Home() {
   const utente = useOutletContext();
+
+  if (utente.ruolo === RUOLI.ADMIN) return <HomeReferente utente={utente} />;
+
   const sezioni = vociPerRuolo(utente.ruolo).filter((v) => v.percorso !== "/home");
 
   return (
