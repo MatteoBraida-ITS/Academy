@@ -210,7 +210,7 @@ function Categorie() {
           opzioni={OPZIONI_ATTIVA}
           value={filtroAttiva}
           onValueChange={setFiltroAttiva}
-          placeholder="Tutte"
+          voceVuota="Tutte"
         />
         <Button
           variant="outline"

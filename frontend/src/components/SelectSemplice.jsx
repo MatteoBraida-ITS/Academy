@@ -25,21 +25,26 @@ function SelectSemplice({
   className = "w-full",
   required = false,
   disabled = false,
+  voceVuota,
 }) {
+  const voci = voceVuota
+    ? [{ value: null, label: voceVuota }, ...opzioni]
+    : opzioni;
+
   return (
     <Select
-      items={opzioni}
+      items={voci}
       value={value}
       onValueChange={onValueChange}
       required={required}
       disabled={disabled}
     >
       <SelectTrigger id={id} className={className}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={voceVuota ?? placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {opzioni.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
+        {voci.map((o) => (
+          <SelectItem key={o.value ?? "vuota"} value={o.value}>
             {o.label}
           </SelectItem>
         ))}

@@ -288,14 +288,14 @@ function Corsi() {
           opzioni={opzioniCategorie}
           value={filtroCategoria}
           onValueChange={setFiltroCategoria}
-          placeholder="Tutte le categorie"
+          voceVuota="Tutte le categorie"
         />
         <SelectSemplice
           className="w-44"
           opzioni={OPZIONI_ATTIVO}
           value={filtroAttivo}
           onValueChange={setFiltroAttivo}
-          placeholder="Tutti gli stati"
+          voceVuota="Tutti gli stati"
         />
         <Button
           variant="outline"
