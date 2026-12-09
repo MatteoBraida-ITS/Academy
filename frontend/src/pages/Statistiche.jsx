@@ -39,7 +39,14 @@ function BarraPercentuale({ valore }) {
       <span className="w-16 text-right tabular-nums">
         {percentuale(valore)}
       </span>
-      <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+      <div
+        className="h-2 w-24 overflow-hidden rounded-full bg-primary/15"
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={valore}
+        aria-label="Percentuale di completamento"
+      >
         <div
           className="h-full rounded-full bg-primary"
           style={{ width: `${valore}%` }}
