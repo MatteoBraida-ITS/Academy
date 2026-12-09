@@ -1,5 +1,4 @@
 # Richieste di prova per l'estensione REST Client di VS Code.
-# In alternativa: Swagger su http://localhost:3000/api/docs
 
 @baseUrl = http://localhost:3000/api
 

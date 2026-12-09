@@ -1,7 +1,4 @@
 import express from "express";
-import { readFileSync } from "node:fs";
-import swaggerUi from "swagger-ui-express";
-import YAML from "yaml";
 import { pool } from "./lib/db.js";
 import { gestoreErrori } from "./lib/errori.js";
 import rotteUtenti from "./routes/utenti.js";
@@ -28,11 +25,6 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
-const documentoOpenApi = YAML.parse(
-  readFileSync(new URL("./openapi.yaml", import.meta.url), "utf8"),
-);
-app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(documentoOpenApi));
-
 app.get("/api/salute", async (req, res) => {
   const { rows } = await pool.query("SELECT 1 AS ok");
   res.json({ database: rows[0].ok === 1 ? "raggiungibile" : "anomalo" });
@@ -52,5 +44,4 @@ app.use(gestoreErrori);
 
 app.listen(PORT, () => {
   console.log(`API in ascolto sulla porta ${PORT}`);
-  console.log(`Documentazione: http://localhost:${PORT}/api/docs`);
 });

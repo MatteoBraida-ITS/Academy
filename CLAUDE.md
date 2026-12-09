@@ -19,7 +19,7 @@ Chiedi SEMPRE autorizzazione prima di scrivere codice.
 - Query sempre parametrizzate (`$1`, `$2`...). Filtri facoltativi: array `condizioni` + `params`, come in `routes/categorie.js`.
 - I nomi dei ruoli si usano solo tramite `RUOLI` (`lib/ruoli.js`).
 - `lib/db.js` converte DATE in stringhe `"AAAA-MM-GG"`, NUMERIC e BIGINT (COUNT) in numeri.
-- Ogni nuova rotta va documentata in `openapi.yaml` (Swagger su `/api/docs`).
+- Ogni nuova rotta va provata in `mock/mock.http` (REST Client): niente Swagger/OpenAPI.
 
 ## Frontend (`frontend/src/`)
 
