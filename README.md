@@ -1,22 +1,28 @@
-# Template full stack: React + Express + PostgreSQL
+# Academy aziendale – Percorsi formativi interni
 
-Base di partenza per applicazioni web con login, ruoli e CRUD.
-Ricavato da app-permessi: stessa struttura, senza la logica dei permessi.
+Applicazione web full stack per gestire i corsi interni dell'Academy aziendale:
+i **referenti Academy** creano i corsi, li assegnano ai dipendenti e consultano
+le statistiche di completamento; i **dipendenti** vedono i propri corsi, le
+scadenze e segnano i corsi come completati.
 
-- **Frontend**: React 19 + Vite, Tailwind CSS v4, shadcn/ui, React Router (CSR)
-- **Backend**: Express 5, `pg`, JWT, bcrypt, rate limit, Swagger
+- **Frontend**: React 19 + Vite (CSR), Tailwind CSS v4, shadcn/ui, React Router
+- **Backend**: Node.js, Express 5, `pg`, JWT, bcryptjs, rate limit sul login
 - **Database**: PostgreSQL 17 in Docker (+ pgAdmin)
-- **Produzione**: Docker Compose + nginx + Cloudflare Tunnel
+- **Test delle API**: `api/mock/mock.http` (estensione REST Client di VS Code)
 
-## Avvio in sviluppo
+## Avvio in locale
+
+Requisiti: Docker, Node.js 22+, pnpm.
 
 ```bash
-# 1. Database (schema e seed partono da soli al primo avvio)
+# 1. Database: schema e dati di prova vengono caricati al primo avvio
 docker compose up -d
 
-# 2. API → http://localhost:3000   documentazione → http://localhost:3000/api/docs
+# 2. API → http://localhost:3000
 cd api
-cp .env.example .env     # poi imposta JWT_SECRET (comando nel file)
+cp .env.example .env
+# imposta JWT_SECRET (almeno 32 caratteri), ad esempio:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 pnpm install
 pnpm dev
 
@@ -26,122 +32,144 @@ pnpm install
 pnpm dev
 ```
 
-Per ricreare il database da zero dopo aver cambiato `schema.sql` o `seed.sql`:
+Per ricreare il database con i dati iniziali:
 
 ```bash
 docker compose down -v && docker compose up -d
 ```
 
-pgAdmin: http://localhost:5050 (server "app (Docker)" già configurato).
+pgAdmin: http://localhost:5050 (server "app (Docker)" già configurato, password del database `admin`).
 
 ## Utenti di test
 
-Password per tutti: `Password123!`
+Password per tutti: **`Password123!`**
 
-| Ruolo        | Email                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------- |
-| Responsabile | `laura.bianchi@azienda.example`, `marco.ferri@azienda.example`                          |
-| Dipendente   | `mario.rossi`, `giulia.verdi`, `luca.esposito`, `sara.colombo`, `paolo.ricci`, `elena.marino` (`@azienda.example`) |
+| Ruolo             | Email                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Referente Academy | `laura.bianchi@azienda.example`, `marco.ferri@azienda.example`                                                                                                                                |
+| Dipendente        | `mario.rossi@azienda.example`, `giulia.verdi@azienda.example`, `luca.esposito@azienda.example`, `sara.colombo@azienda.example`, `paolo.ricci@azienda.example`, `elena.marino@azienda.example` |
+
+Dalla pagina di registrazione si possono creare nuovi utenti, che nascono con ruolo **Dipendente**.
+
+I dati iniziali comprendono 5 categorie, 11 corsi (uno non attivo, uno senza
+assegnazioni e quindi eliminabile) e 32 assegnazioni in tutti gli stati,
+distribuite su sei mesi. Le date sono **relative al giorno di creazione del
+database**, così scadenze e statistiche restano significative in ogni momento.
+
+## Funzionalità
+
+**Referente Academy**
+
+- Cruscotto: assegnazioni in corso, scadute, in scadenza nei prossimi 14 giorni, percentuale di completamento
+- Catalogo corsi: elenco con filtri, creazione, modifica, disattivazione, eliminazione
+- Assegnazioni: elenco con filtri (dipendente, corso, categoria, stato), assegnazione, modifica, annullamento, eliminazione
+- Statistiche: assegnati, completati e percentuale per mese e categoria, con filtri per periodo, categoria e dipendente
+- Categorie: gestione delle categorie dei corsi (funzione aggiuntiva)
+
+**Dipendente**
+
+- Cruscotto: corsi da completare, scaduti, prossima scadenza, corsi completati
+- I miei corsi: elenco con filtri (stato, categoria, scadenza), dettaglio del corso, "Segna come completato"
+
+## API
+
+Tutte le API richiedono il token JWT (`Authorization: Bearer ...`), tranne login e registrazione.
+
+| Metodo            | Percorso                                                                                         | Chi                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| POST              | `/api/utenti/register`, `/api/utenti/login`                                                      | pubblico                                   |
+| GET               | `/api/utenti/me`                                                                                 | tutti                                      |
+| GET               | `/api/utenti?ruolo=Dipendente`                                                                   | referente                                  |
+| GET               | `/api/categorie`                                                                                 | tutti                                      |
+| POST, PUT, DELETE | `/api/categorie`, `/api/categorie/:id`                                                           | referente                                  |
+| GET, POST         | `/api/corsi` (filtri `categoria`, `attivo`, `q`)                                                 | referente                                  |
+| GET, PUT, DELETE  | `/api/corsi/:id`                                                                                 | referente                                  |
+| PUT               | `/api/corsi/:id/disattiva`                                                                       | referente                                  |
+| GET               | `/api/assegnazioni-corsi` (filtri `stato`, `categoria`, `corso`, `dipendente`, `scadenza_entro`) | tutti (il dipendente vede solo le proprie) |
+| GET               | `/api/assegnazioni-corsi/:id`                                                                    | tutti (il dipendente solo le proprie)      |
+| POST              | `/api/assegnazioni-corsi`                                                                        | referente                                  |
+| PUT, DELETE       | `/api/assegnazioni-corsi/:id`                                                                    | referente                                  |
+| PUT               | `/api/assegnazioni-corsi/:id/completa`                                                           | dipendente assegnatario                    |
+| PUT               | `/api/assegnazioni-corsi/:id/annulla`                                                            | referente                                  |
+| GET               | `/api/statistiche/academy` (filtri `mese`, `mese_da`, `mese_a`, `categoria`, `dipendente`)       | referente                                  |
+
+Gli errori hanno sempre la forma `{ "errore": "messaggio" }`.
+
+### Test delle API
+
+`api/mock/mock.http` contiene le richieste per ogni endpoint, compresi i casi di
+errore (400 validazione, 401, 403, 404, 409). Si apre in VS Code con l'estensione
+**REST Client**: eseguire prima "Login admin" e "Login utente", che salvano i token
+usati dalle altre richieste.
+
+## Scelte progettuali
+
+La traccia indica modello dati ed endpoint come suggerimenti; queste sono le scelte fatte.
+
+**Stati delle assegnazioni**
+
+- Nel database si salvano `Assegnato`, `Completato` e `Annullato`. **`Scaduto` viene
+  calcolato** in lettura (assegnazione non completata con scadenza passata), così è
+  sempre aggiornato senza processi pianificati. Il valore resta nel `CHECK` della colonna.
+- Un corso scaduto si può comunque **completare in ritardo**.
+- Si possono modificare e annullare solo le assegnazioni **aperte** (Assegnato o Scaduto):
+  quelle completate o annullate fanno parte dello storico (risposta 409).
+- `DELETE` di un'assegnazione è permessa **solo se annullata**: il modo normale di
+  togliere un'assegnazione è `/annulla`, che la conserva nello storico.
+
+**Autorizzazioni**
+
+- Le regole sono applicate nel backend (anche nelle `WHERE` delle query); l'interfaccia
+  nasconde solo le azioni non disponibili.
+- Un dipendente che chiede un'assegnazione di un collega riceve **404, non 403**, per non
+  rivelare che esiste.
+- Solo il **dipendente assegnatario** può segnare un corso come completato.
+- Il **catalogo corsi** è riservato al referente: il dipendente vede i dati del corso
+  (titolo, descrizione, categoria, durata) dentro le proprie assegnazioni.
+
+**Corsi e assegnazioni**
+
+- Un corso con assegnazioni **non si può eliminare** (vincolo `ON DELETE RESTRICT`, 409):
+  si disattiva. Un corso non attivo non viene proposto e non è accettato per nuove assegnazioni.
+- Uno stesso corso **non può essere aperto due volte** per lo stesso dipendente (indice
+  univoco parziale). Dopo il completamento o l'annullamento si può riassegnare (la traccia
+  non lo vieta, ad esempio per aggiornamenti periodici): il form avvisa se il dipendente
+  lo ha già completato.
+- Modificando un'assegnazione, il corso deve essere attivo solo se viene cambiato: si può
+  prorogare la scadenza di un corso disattivato nel frattempo.
+
+**Statistiche**
+
+- Il mese è quello di **assegnazione**; le assegnazioni **annullate non sono conteggiate**.
+- Il filtro categoria usa l'**id** della categoria (nella traccia l'esempio usa il nome),
+  in coerenza con gli altri filtri. I campi della risposta seguono l'esempio della traccia
+  (`numeroAssegnazioni`, `numeroCompletamenti`, `percentualeCompletamento`).
+
+**Tecniche**
+
+- `bcryptjs` al posto di `bcrypt`, per non richiedere la compilazione nativa.
+- Test delle API con REST Client (`mock.http`) invece di Swagger.
+- PostgreSQL usa il fuso orario `Europe/Rome`, così "oggi" (scadenze, data di
+  completamento) coincide con la data italiana.
 
 ## Struttura
 
 ```
 api/
-├── server.js            avvio, log, Swagger, registrazione delle rotte, errori
-├── openapi.yaml         documentazione per Swagger UI (/api/docs)
-├── lib/
-│   ├── ruoli.js         nomi dei ruoli (unico punto da cambiare)
-│   ├── db.js            pool PostgreSQL e conversione dei tipi (DATE, NUMERIC, COUNT)
-│   ├── auth.js          JWT, bcrypt, autentica, richiediRuolo, soloAdmin, eAdmin, rate limit
-│   ├── validazione.js   testo, intero, decimale, booleano, data, mese, unoDi, email, nonPrima, idDaUrl
-│   └── errori.js        ErroreHttp + traduzione centrale degli errori PostgreSQL
-├── routes/
-│   ├── utenti.js        register, login, me, elenco utenti (admin)
-│   └── categorie.js     ESEMPIO di CRUD completo da copiare
-└── mock/mock.http       richieste per REST Client
+├── server.js            avvio, log delle richieste, registrazione delle rotte, errori
+├── lib/                 db, auth (JWT, ruoli, rate limit), validazione, errori, ruoli
+├── routes/              utenti, categorie, corsi, assegnazioni, statistiche
+└── mock/mock.http       richieste di prova (REST Client)
 
 frontend/src/
-├── App.jsx              rotte
-├── lib/
-│   ├── ruoli.js         nomi dei ruoli
-│   ├── config.js        NOME_APP e voci del menu per ruolo
-│   ├── api.js           chiamaApi, fetchConToken, queryString
-│   └── formato.js       dataIt, dataOraIt, meseIt, percentuale, oggi
-├── components/
-│   ├── Layout.jsx       header con menu per ruolo, carica l'utente
-│   ├── RottaProtetta.jsx  serve il token
-│   ├── SoloRuolo.jsx    pagina visibile solo a certi ruoli
-│   ├── ConfermaAzione.jsx  pulsante + finestra di conferma
-│   ├── SelectSemplice.jsx  Select di shadcn con opzioni { value, label }
-│   ├── BadgeStato.jsx   badge colorato per stato
-│   └── ui/              componenti shadcn (+ sonner per i toast, textarea)
-└── pages/
-    ├── Login.jsx, Registrazione.jsx, Home.jsx
-    └── Categorie.jsx    ESEMPIO di pagina CRUD completa da copiare
+├── App.jsx              rotte, pagine protette per ruolo
+├── lib/                 api, config (menu per ruolo), formato, ruoli
+├── components/          Layout, cruscotti, SelectSemplice, ConfermaAzione, BadgeStato, ui/ (shadcn)
+└── pages/               Login, Registrazione, Home, Corsi, Assegnazioni, Statistiche, Categorie, MieiCorsi
 
 db/schema.sql, db/seed.sql
 ```
 
-## Come aggiungere una risorsa (es. corsi)
+## Deploy
 
-1. **DB**: tabella in `db/schema.sql` (con `CHECK`, `REFERENCES ... ON DELETE RESTRICT`), dati in `db/seed.sql`, poi `docker compose down -v && docker compose up -d`.
-2. **API**: copia `api/routes/categorie.js` in `api/routes/corsi.js`, adatta query e `validaX`, registralo in `server.js` con `app.use("/api/corsi", rotteCorsi)`.
-3. **Swagger**: copia il blocco `/api/categorie` in `openapi.yaml`.
-4. **Frontend**: copia `pages/Categorie.jsx`, aggiungi la `<Route>` in `App.jsx` e la voce in `lib/config.js`.
-
-### Promemoria per il backend
-
-```js
-// Errore voluto: risponde da solo, niente try/catch
-throw new ErroreHttp(404, "Corso non trovato");
-
-// Validazioni: restituiscono il valore pulito o rispondono 400
-const titolo = testo(req.body.titolo, "Il titolo", { max: 150 });
-const durata = decimale(req.body.durata_ore, "La durata", { min: 0.5 });
-const inizio = data(req.body.data_assegnazione, "La data di assegnazione");
-const fine = data(req.body.data_scadenza, "La data di scadenza");
-nonPrima(inizio, fine, "La scadenza non può precedere l'assegnazione");
-
-// Visibilità: l'utente base vede solo le proprie righe
-if (!eAdmin(req)) {
-  params.push(req.utente.id);
-  condizioni.push(`a.utente_id = $${params.length}`);
-}
-```
-
-Errori PostgreSQL tradotti in automatico da `lib/errori.js`:
-`23505` UNIQUE → 409, `23503` FK su DELETE → 409 / su INSERT → 400, `23514` CHECK → 400, `22P02` formato → 400, `22007`/`22008` data → 400.
-
-### Promemoria per il frontend
-
-```jsx
-// Chiamata con gestione degli errori in una riga
-try {
-  await chiamaApi("/api/corsi", { method: "POST", body: form });
-  toast.success("Corso creato");
-} catch (err) {
-  setErroreForm(err.message); // oppure toast.error(err.message)
-}
-
-// Filtri in query string (quelli vuoti vengono ignorati)
-chiamaApi(`/api/corsi${queryString({ categoria, attivo })}`);
-```
-
-## Cambiare i nomi dei ruoli
-
-I nomi compaiono in 4 punti: `api/lib/ruoli.js`, `frontend/src/lib/ruoli.js`,
-il `CHECK` e il `DEFAULT` della colonna `ruolo` in `db/schema.sql`, gli utenti in `db/seed.sql`.
-
-## Deploy in produzione
-
-Come app-permessi: sul server servono `.env` in root (`DB_USER`, `DB_PASSWORD`, `DB_NAME`, `TUNNEL_TOKEN`)
-e `api/.env` con `DATABASE_URL=postgres://<DB_USER>:<DB_PASSWORD>@db:5432/<DB_NAME>`.
-
-```bash
-docker compose -f compose.prod.yaml up -d --build
-```
-
-Se sul server gira già app-permessi, i due progetti hanno reti Docker separate:
-crea in Cloudflare un **nuovo tunnel** (con il suo `TUNNEL_TOKEN`) e aggiungi la route
-con un hostname che contenga nome e cognome (es. `academy-matteo-braida.braidamatteo.com`) → `http://web:80`.
-Cambia anche la porta di `web` in `compose.prod.yaml` (es. `127.0.0.1:8081:80`), perché la 8080 è già occupata.
+_Da completare se l'applicazione viene pubblicata: URL del frontend (con nome e cognome)._
