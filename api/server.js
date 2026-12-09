@@ -11,6 +11,8 @@ const PORT = process.env.PORT ?? 3000;
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 app.use((req, res, next) => {
   const inizio = process.hrtime.bigint();
   res.on("finish", () => {

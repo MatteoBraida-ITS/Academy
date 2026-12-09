@@ -172,4 +172,36 @@ db/schema.sql, db/seed.sql
 
 ## Deploy
 
-_Da completare se l'applicazione viene pubblicata: URL del frontend (con nome e cognome)._
+Applicazione pubblicata: _URL da inserire_
+
+In produzione `compose.prod.yaml` avvia quattro servizi su una rete Docker interna:
+
+| Servizio | Cosa fa                                                                           |
+| -------- | --------------------------------------------------------------------------------- |
+| `db`     | PostgreSQL 17 (schema e dati iniziali al primo avvio)                             |
+| `api`    | backend Express (`api/Dockerfile`)                                                |
+| `web`    | nginx: serve il frontend compilato e inoltra `/api` all'API (`frontend/nginx.conf`) |
+| `tunnel` | Cloudflare Tunnel verso `http://web:80`                                           |
+
+Solo `web` è esposto, e solo in locale (`127.0.0.1:8081`); dall'esterno si passa dal tunnel.
+
+Sul server, nella cartella del progetto:
+
+```bash
+# 1. Variabili del compose
+cp .env.example .env
+# compila DB_PASSWORD e TUNNEL_TOKEN (dal tunnel creato su Cloudflare Zero Trust)
+
+# 2. Variabili dell'API (host del database = db, credenziali come nel .env)
+cp api/.env.example api/.env
+# DATABASE_URL=postgres://<DB_USER>:<DB_PASSWORD>@db:5432/<DB_NAME>
+# JWT_SECRET=<almeno 32 caratteri casuali>
+
+# 3. Avvio
+docker compose -f compose.prod.yaml up -d --build
+```
+
+Nel tunnel su Cloudflare si aggiunge una route con l'hostname pubblico (contenente
+nome e cognome) verso `http://web:80`.
+
+Aggiornare dopo un `git pull`: `docker compose -f compose.prod.yaml up -d --build`.
