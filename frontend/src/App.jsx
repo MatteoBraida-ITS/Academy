@@ -3,6 +3,7 @@ import Login from "@/pages/Login";
 import Registrazione from "@/pages/Registrazione";
 import Home from "@/pages/Home";
 import Categorie from "@/pages/Categorie";
+import Corsi from "@/pages/Corsi";
 import RottaProtetta from "@/components/RottaProtetta";
 import SoloRuolo from "@/components/SoloRuolo";
 import Layout from "@/components/Layout";
@@ -36,7 +37,14 @@ function App() {
             </SoloRuolo>
           }
         />
-        {/* <Route path="/corsi" element={<SoloRuolo ruoli={[RUOLI.ADMIN]}><Corsi /></SoloRuolo>} /> */}
+        <Route
+          path="/corsi"
+          element={
+            <SoloRuolo ruoli={[RUOLI.ADMIN]}>
+              <Corsi />
+            </SoloRuolo>
+          }
+        />
       </Route>
 
       {/* Qualsiasi altro indirizzo */}
