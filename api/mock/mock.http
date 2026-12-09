@@ -724,3 +724,51 @@ Authorization: Bearer {{tokenAdmin}}
 ### Elimina di nuovo → 404
 DELETE {{baseUrl}}/assegnazioni-corsi/{{daAnnullare.response.body.assegnazione_id}}
 Authorization: Bearer {{tokenAdmin}}
+
+
+# ---------------------------------------------------------------
+# Statistiche (solo referente Academy)
+# Mese = mese di assegnazione; le assegnazioni annullate non contano.
+# Le date del seed sono relative al giorno di creazione del database:
+# usa la prima richiesta per vedere quali mesi sono presenti.
+# ---------------------------------------------------------------
+
+### Riepilogo completo per mese e categoria
+GET {{baseUrl}}/statistiche/academy
+Authorization: Bearer {{tokenAdmin}}
+
+### Un solo mese
+GET {{baseUrl}}/statistiche/academy?mese=2026-11
+Authorization: Bearer {{tokenAdmin}}
+
+### Periodo
+GET {{baseUrl}}/statistiche/academy?mese_da=2026-09&mese_a=2026-11
+Authorization: Bearer {{tokenAdmin}}
+
+### Una categoria (1 = Sicurezza)
+GET {{baseUrl}}/statistiche/academy?categoria=1
+Authorization: Bearer {{tokenAdmin}}
+
+### Un dipendente (4 = Giulia Verdi)
+GET {{baseUrl}}/statistiche/academy?dipendente=4
+Authorization: Bearer {{tokenAdmin}}
+
+### Filtri combinati
+GET {{baseUrl}}/statistiche/academy?mese_da=2026-07&mese_a=2026-12&categoria=1&dipendente=4
+Authorization: Bearer {{tokenAdmin}}
+
+### Mese senza dati → lista vuota
+GET {{baseUrl}}/statistiche/academy?mese=2020-01
+Authorization: Bearer {{tokenAdmin}}
+
+### Mese non valido → 400
+GET {{baseUrl}}/statistiche/academy?mese=2026-13
+Authorization: Bearer {{tokenAdmin}}
+
+### Periodo al contrario → 400
+GET {{baseUrl}}/statistiche/academy?mese_da=2026-11&mese_a=2026-09
+Authorization: Bearer {{tokenAdmin}}
+
+### Statistiche con token utente → 403
+GET {{baseUrl}}/statistiche/academy
+Authorization: Bearer {{tokenUtente}}

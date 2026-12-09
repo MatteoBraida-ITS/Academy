@@ -8,6 +8,7 @@ import rotteUtenti from "./routes/utenti.js";
 import rotteCategorie from "./routes/categorie.js";
 import rotteCorsi from "./routes/corsi.js";
 import rotteAssegnazioni from "./routes/assegnazioni.js";
+import rotteStatistiche from "./routes/statistiche.js";
 
 const PORT = process.env.PORT ?? 3000;
 
@@ -41,6 +42,7 @@ app.use("/api/utenti", rotteUtenti);
 app.use("/api/categorie", rotteCategorie);
 app.use("/api/corsi", rotteCorsi);
 app.use("/api/assegnazioni-corsi", rotteAssegnazioni);
+app.use("/api/statistiche", rotteStatistiche);
 
 app.use((req, res) => {
   res.status(404).json({ errore: "Rotta non trovata" });
