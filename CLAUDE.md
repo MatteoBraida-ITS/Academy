@@ -2,6 +2,7 @@
 
 Template full stack (React + Express 5 + PostgreSQL 17) usato come base per la prova d'esame.
 Rispondi sempre in **italiano**. Leggi `README.md` prima di modificare il progetto.
+Chiedi SEMPRE autorizzazione prima di scrivere codice.
 
 ## Convenzioni
 
