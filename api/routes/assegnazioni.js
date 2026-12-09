@@ -17,7 +17,7 @@ const STATO_EFFETTIVO = `
 
 const SELECT_ASSEGNAZIONE = `
   SELECT a.assegnazione_id, a.corso_id, c.titolo AS corso,
-         c.categoria_id, cat.nome AS categoria, c.durata_ore, c.obbligatorio,
+         c.descrizione AS descrizione_corso, c.categoria_id, cat.nome AS categoria, c.durata_ore, c.obbligatorio,
          a.utente_id, u.nome || ' ' || u.cognome AS dipendente,
          a.data_assegnazione, a.data_scadenza, a.data_completamento,
          ${STATO_EFFETTIVO} AS stato
