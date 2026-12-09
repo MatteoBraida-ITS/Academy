@@ -5,6 +5,7 @@ import Home from "@/pages/Home";
 import Categorie from "@/pages/Categorie";
 import Corsi from "@/pages/Corsi";
 import Assegnazioni from "@/pages/Assegnazioni";
+import Statistiche from "@/pages/Statistiche";
 import RottaProtetta from "@/components/RottaProtetta";
 import SoloRuolo from "@/components/SoloRuolo";
 import Layout from "@/components/Layout";
@@ -51,6 +52,14 @@ function App() {
           element={
             <SoloRuolo ruoli={[RUOLI.ADMIN]}>
               <Assegnazioni />
+            </SoloRuolo>
+          }
+        />
+        <Route
+          path="/statistiche"
+          element={
+            <SoloRuolo ruoli={[RUOLI.ADMIN]}>
+              <Statistiche />
             </SoloRuolo>
           }
         />
