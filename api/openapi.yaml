@@ -1,0 +1,268 @@
+# Documentazione OpenAPI dell'API, mostrata da Swagger UI su /api/docs.
+# Per provare le rotte protette: esegui il login, copia il token,
+# clicca "Authorize" in alto e incollalo (senza "Bearer ").
+#
+# Per aggiungere una risorsa copia il blocco di /categorie e adattalo.
+
+openapi: 3.0.3
+info:
+  title: Academy aziendale API
+  version: 1.0.0
+  description: |
+    Credenziali di test (password per tutti: `Password123!`):
+    - admin: `laura.bianchi@azienda.example`
+    - utente: `mario.rossi@azienda.example`
+servers:
+  - url: /
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Errore:
+      type: object
+      properties:
+        errore: { type: string, example: Messaggio di errore }
+    Utente:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        nome: { type: string, example: Mario }
+        cognome: { type: string, example: Rossi }
+        email: { type: string, example: mario.rossi@azienda.example }
+        ruolo: { type: string, example: Dipendente }
+    Categoria:
+      type: object
+      properties:
+        categoria_id: { type: integer, example: 1 }
+        nome: { type: string, example: Sicurezza }
+        descrizione:
+          {
+            type: string,
+            nullable: true,
+            example: Corsi sulla sicurezza sul lavoro,
+          }
+        attiva: { type: boolean, example: true }
+    CategoriaInput:
+      type: object
+      required: [nome]
+      properties:
+        nome: { type: string, example: Sicurezza }
+        descrizione:
+          {
+            type: string,
+            nullable: true,
+            example: Corsi sulla sicurezza sul lavoro,
+          }
+        attiva: { type: boolean, example: true }
+  responses:
+    NonAutenticato:
+      description: Token mancante, scaduto o non valido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Errore" }
+    NonAutorizzato:
+      description: Operazione non consentita per il ruolo
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Errore" }
+    NonTrovato:
+      description: Risorsa non trovata
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Errore" }
+    DatiNonValidi:
+      description: Dati non validi
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Errore" }
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+# Tutte le rotte richiedono il token, tranne quelle con "security: []".
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Autenticazione
+  - name: Utenti
+  - name: Categorie
+
+paths:
+  /api/salute:
+    get:
+      tags: [Autenticazione]
+      summary: Verifica che API e database rispondano
+      security: []
+      responses:
+        "200": { description: OK }
+
+  /api/utenti/register:
+    post:
+      tags: [Autenticazione]
+      summary: Registra un nuovo utente (sempre con il ruolo base)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome, cognome, email, password]
+              properties:
+                nome: { type: string, example: Anna }
+                cognome: { type: string, example: Gallo }
+                email: { type: string, example: anna.gallo@azienda.example }
+                password: { type: string, example: Password123! }
+      responses:
+        "201":
+          description: Utente creato
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Utente" }
+        "400": { $ref: "#/components/responses/DatiNonValidi" }
+        "409": { description: Email già registrata }
+
+  /api/utenti/login:
+    post:
+      tags: [Autenticazione]
+      summary: Login, restituisce il token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: laura.bianchi@azienda.example }
+                password: { type: string, example: Password123! }
+      responses:
+        "200":
+          description: Login riuscito
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  utente: { $ref: "#/components/schemas/Utente" }
+        "401": { description: Credenziali non valide }
+
+  /api/utenti/me:
+    get:
+      tags: [Utenti]
+      summary: Dati dell'utente collegato
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Utente" }
+        "401": { $ref: "#/components/responses/NonAutenticato" }
+
+  /api/utenti:
+    get:
+      tags: [Utenti]
+      summary: Elenco utenti (solo admin)
+      parameters:
+        - name: ruolo
+          in: query
+          schema: { type: string, example: Dipendente }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Utente" }
+        "401": { $ref: "#/components/responses/NonAutenticato" }
+        "403": { $ref: "#/components/responses/NonAutorizzato" }
+
+  /api/categorie:
+    get:
+      tags: [Categorie]
+      summary: Elenco categorie, con filtri facoltativi
+      parameters:
+        - name: q
+          in: query
+          description: Testo contenuto nel nome
+          schema: { type: string }
+        - name: attiva
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Categoria" }
+        "401": { $ref: "#/components/responses/NonAutenticato" }
+    post:
+      tags: [Categorie]
+      summary: Crea una categoria (solo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoriaInput" }
+      responses:
+        "201":
+          description: Creata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Categoria" }
+        "400": { $ref: "#/components/responses/DatiNonValidi" }
+        "401": { $ref: "#/components/responses/NonAutenticato" }
+        "403": { $ref: "#/components/responses/NonAutorizzato" }
+        "409": { description: Nome già esistente }
+
+  /api/categorie/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Categorie]
+      summary: Dettaglio di una categoria
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Categoria" }
+        "404": { $ref: "#/components/responses/NonTrovato" }
+    put:
+      tags: [Categorie]
+      summary: Modifica una categoria (solo admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoriaInput" }
+      responses:
+        "200":
+          description: Modificata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Categoria" }
+        "400": { $ref: "#/components/responses/DatiNonValidi" }
+        "403": { $ref: "#/components/responses/NonAutorizzato" }
+        "404": { $ref: "#/components/responses/NonTrovato" }
+    delete:
+      tags: [Categorie]
+      summary: Elimina una categoria (solo admin)
+      responses:
+        "200": { description: Eliminata }
+        "403": { $ref: "#/components/responses/NonAutorizzato" }
+        "404": { $ref: "#/components/responses/NonTrovato" }
+        "409": { description: Categoria usata da altri dati }
