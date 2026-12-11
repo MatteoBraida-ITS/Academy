@@ -1,13 +1,3 @@
-// ---------------------------------------------------------------
-// ESEMPIO COMPLETO DI PAGINA CRUD: categorie
-// ---------------------------------------------------------------
-// Da copiare per le altre risorse. Contiene:
-//   - caricamento della lista con filtri (ricerca + select)
-//   - stati di caricamento, errore ed elenco vuoto
-//   - form unico per creare e modificare
-//   - eliminazione con finestra di conferma
-//   - messaggi di conferma ed errore con i toast
-
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -36,27 +26,21 @@ const OPZIONI_ATTIVA = [
 const FORM_VUOTO = { nome: "", descrizione: "", attiva: true };
 
 function Categorie() {
-  // Lista e stato della pagina
   const [categorie, setCategorie] = useState([]);
   const [caricamento, setCaricamento] = useState(true);
   const [errore, setErrore] = useState("");
-  const [ricarica, setRicarica] = useState(0); // +1 per ricaricare la lista
+  const [ricarica, setRicarica] = useState(0);
 
-  // Filtri
   const [ricerca, setRicerca] = useState("");
   const [filtroAttiva, setFiltroAttiva] = useState(null);
 
-  // Form: formAperto mostra la card, idInModifica = null significa "nuova"
   const [formAperto, setFormAperto] = useState(false);
   const [idInModifica, setIdInModifica] = useState(null);
   const [form, setForm] = useState(FORM_VUOTO);
   const [erroreForm, setErroreForm] = useState("");
   const [salvataggio, setSalvataggio] = useState(false);
 
-  // Carica la lista quando cambiano i filtri o dopo un salvataggio.
   useEffect(() => {
-    // "attuale" evita che una risposta vecchia (es. mentre si digita)
-    // sovrascriva quella più recente.
     let attuale = true;
 
     chiamaApi(`/api/categorie${queryString({ q: ricerca, attiva: filtroAttiva })}`)
@@ -74,7 +58,6 @@ function Categorie() {
     };
   }, [ricerca, filtroAttiva, ricarica]);
 
-  // Aggiorna un campo del form: aggiornaCampo("nome", e.target.value)
   function aggiornaCampo(campo, valore) {
     setForm((precedente) => ({ ...precedente, [campo]: valore }));
   }
@@ -197,7 +180,6 @@ function Categorie() {
         </Card>
       )}
 
-      {/* Filtri */}
       <div className="flex flex-wrap gap-2">
         <Input
           className="w-56"
@@ -223,7 +205,6 @@ function Categorie() {
         </Button>
       </div>
 
-      {/* Lista */}
       <Card>
         <CardContent>
           {errore ? (

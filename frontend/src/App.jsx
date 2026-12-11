@@ -12,10 +12,6 @@ import SoloRuolo from "@/components/SoloRuolo";
 import Layout from "@/components/Layout";
 import { RUOLI } from "@/lib/ruoli";
 
-// Elenco delle pagine. Per una nuova pagina:
-//   1. crea il file in src/pages/
-//   2. aggiungi la <Route> qui (dentro il Layout se è riservata)
-//   3. aggiungi la voce del menu in src/lib/config.js
 function App() {
   return (
     <Routes>
@@ -23,7 +19,6 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/registrazione" element={<Registrazione />} />
 
-      {/* Pagine riservate: servono il login e il Layout con il menu */}
       <Route
         element={
           <RottaProtetta>
@@ -74,7 +69,6 @@ function App() {
         />
       </Route>
 
-      {/* Qualsiasi altro indirizzo */}
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   );

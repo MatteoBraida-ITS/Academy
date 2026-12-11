@@ -5,16 +5,12 @@ import PulsanteTema from "@/components/PulsanteTema";
 import { chiamaApi } from "@/lib/api";
 import { NOME_APP, vociPerRuolo } from "@/lib/config";
 
-// Struttura comune delle pagine riservate: header con menu e, sotto, la pagina.
-// Carica l'utente collegato e lo passa alle pagine con <Outlet context>:
-// nelle pagine si legge con  const utente = useOutletContext();
 function Layout() {
   const [utente, setUtente] = useState(null);
   const [errore, setErrore] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Con 401 chiamaApi cancella il token e torna al login da sola.
     chiamaApi("/api/utenti/me")
       .then(setUtente)
       .catch((err) => setErrore(err.message));

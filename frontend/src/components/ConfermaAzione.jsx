@@ -12,15 +12,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-// Pulsante che apre una finestra di conferma prima di un'azione
-// (eliminare, annullare, disattivare, ...).
-//
-//   <ConfermaAzione
-//     etichetta="Elimina"
-//     titolo="Eliminare il corso?"
-//     descrizione="L'operazione non si può annullare."
-//     onConferma={() => elimina(c.corso_id)}
-//   />
 function ConfermaAzione({
   etichetta,
   titolo,
@@ -31,7 +22,6 @@ function ConfermaAzione({
   size = "xs",
   disabled = false,
 }) {
-  // Aperto/chiuso gestito qui: AlertDialogAction da solo non chiude la finestra.
   const [aperto, setAperto] = useState(false);
 
   return (
